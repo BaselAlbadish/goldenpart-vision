@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "goldenpart-vision"
+version = "0.1.0"
+description = "Visual defect detection trained on good parts only."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Basel Badich" }]
+dependencies = [
+    "numpy>=1.26,<2",
+    "torch>=2.2",
+    "onnx>=1.16",
+    "onnxruntime>=1.17",
+    "scikit-learn>=1.4",
+    "scipy>=1.12",
+    "pillow>=10",
+    "fastapi>=0.110",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27"]
+
+[project.scripts]
+goldenpart = "goldenpart.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

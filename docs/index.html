@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoldenPart: inspection station</title>
+<link rel="icon" href="assets/logo.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.tile { padding: 10px; } .pic { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; } .hide .heat { display: none; }
+.tile .row { margin-top: 8px; font-size: 13px; }
+</style>
+<main>
+  <header><img src="assets/logo.svg" alt=""><h1>GoldenPart inspection station</h1></header>
+  <p class="lead">Move the reject limit to see how many good parts are scrapped and how many defects get through. The model was trained on good parts only, and all parts are synthetic.</p>
+  <div class="controls">
+    <label>Reject limit: <span id="limval"></span><input id="lim" type="range" min="-3" max="6" step="0.1" value="0"></label>
+    <label style="grid-auto-flow:column;align-items:center"><input id="heat" type="checkbox" checked> Show where the network looks</label>
+  </div>
+  <div class="grid four" style="margin-bottom:16px">
+    <div class="card stat"><b id="caught"></b><span>defects caught, of 180</span></div>
+    <div class="card stat"><b id="false"></b><span>good parts scrapped, of 300</span></div>
+    <div class="card stat"><b id="missed"></b><span>defects shipped to a customer</span></div>
+    <div class="card stat"><b id="weak"></b><span>defect type missed most often</span></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <footer>Zero is the calibrated limit. Scores come from the shipped model on 480 test parts. <a href="https://github.com/BaselAlbadish/goldenpart-vision">Source and method</a></footer>
+</main>
+<script src="demo.js"></script>
+<script>
+const D = window.DEMO, $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const pic = (c, s, alt) => { const i = el("img", c); i.src = s; i.alt = alt; return i; };
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const tiles = D.cards.map(c => { const t = el("div", "card tile"), p = el("div", "pic"), r = el("div", "row"), tag = el("span"); p.append(pic("", c.img, c.kind + " part"), pic("heat", c.heat, "")); r.append(el("span", "muted", cap(c.kind))); t.append(p, r, tag); $("tiles").append(t); return [c, tag]; });
+function draw() {
+  const lim = +$("lim").value, good = D.scores.filter(s => s[0] === "good"), bad = D.scores.filter(s => s[0] !== "good");
+  const hit = bad.filter(s => s[1] > lim).length, scrap = good.filter(s => s[1] > lim).length;
+  $("limval").textContent = lim.toFixed(1); $("caught").textContent = (100 * hit / bad.length).toFixed(1) + "%"; $("false").textContent = (100 * scrap / good.length).toFixed(1) + "%"; $("missed").textContent = bad.length - hit;
+  const miss = {}; for (const [k, v] of bad) if (v <= lim) miss[k] = (miss[k] || 0) + 1;
+  const top = Object.entries(miss).sort((a, b) => b[1] - a[1])[0]; $("weak").textContent = top ? cap(top[0]) : "None";
+  for (const [c, tag] of tiles) { const rej = c.score > lim, ok = rej === (c.kind !== "good"); tag.className = "tag " + (ok ? "good" : "bad"); tag.textContent = rej ? (ok ? "Rejected" : "Rejected, was good") : (ok ? "Passed" : "Missed"); }
+}
+$("lim").oninput = draw; $("heat").onchange = e => $("tiles").classList.toggle("hide", !e.target.checked); draw();
+</script>
+</html>
